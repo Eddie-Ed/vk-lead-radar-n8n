@@ -1,0 +1,82 @@
+{
+  "name": "VK Lead-Radar API -> Telegram уведомления",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      },
+      "id": "trigger-node-1",
+      "name": "Каждые 15 минут",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://83.141.64.119:8085/v1/search",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "ВСТАВЬТЕ_СЮДА_КЛЮЧ_LR"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"keywords\": [\"ищу специалиста\", \"нужен таргетолог\"],\n  \"minus_words\": [\"вакансия\", \"резюме\", \"курсы\"],\n  \"exclude_ads\": true,\n  \"limit\": 10\n}",
+        "options": {}
+      },
+      "id": "http-node-2",
+      "name": "VK Lead-Radar API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "items",
+        "options": {}
+      },
+      "id": "split-node-3",
+      "name": "Разбить посты",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "chatId": "ВАШ_TELEGRAM_CHAT_ID",
+        "text": "=🔥 Новый лид из ВК!\n\n{{ $json.text }}\n\n🔗 Пост: {{ $json.post_url }}\n👤 Автор: {{ $json.author_url }}",
+        "additionalFields": {
+          "disable_web_page_preview": true
+        }
+      },
+      "id": "tg-node-4",
+      "name": "Отправить в Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.1,
+      "position": [900, 300]
+    }
+  ],
+  "connections": {
+    "Каждые 15 минут": {
+      "main": [[{"node": "VK Lead-Radar API", "type": "main", "index": 0}]]
+    },
+    "VK Lead-Radar API": {
+      "main": [[{"node": "Разбить посты", "type": "main", "index": 0}]]
+    },
+    "Разбить посты": {
+      "main": [[{"node": "Отправить в Telegram", "type": "main", "index": 0}]]
+    }
+  }
+}
